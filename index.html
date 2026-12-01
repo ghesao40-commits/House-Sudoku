@@ -1,0 +1,3314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>House Sudoku — Smartboard Edition</title>
+  <style>
+    /* =========================================================
+       1. BASE RESET & FULL-VIEWPORT FLEX SHELL
+       ========================================================= */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: 'Trebuchet MS', 'Nunito', 'Quicksand', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      color: #1e293b;
+      /* Cheerful sky-blue to sunny-cream gradient with subtle polka-dots & soft cloud glow */
+      background-color: #e0f2fe;
+      background-image:
+        radial-gradient(circle at 12% 24%, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.78) 54px, transparent 56px),
+        radial-gradient(circle at 16% 22%, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.78) 42px, transparent 44px),
+        radial-gradient(circle at 86% 20%, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0.75) 60px, transparent 62px),
+        radial-gradient(circle at 91% 22%, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0.75) 42px, transparent 44px),
+        radial-gradient(circle at 8% 82%, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0.6) 46px, transparent 48px),
+        radial-gradient(circle at 92% 78%, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0.6) 52px, transparent 54px),
+        radial-gradient(rgba(56, 189, 248, 0.16) 2.5px, transparent 2.5px),
+        linear-gradient(165deg, #bae6fd 0%, #e0f2fe 46%, #fef9c3 100%);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 34px 34px, 100% 100%;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    /* Confetti canvas: strictly fixed & hidden when inactive so it NEVER affects layout */
+    #confettiCanvas {
+      display: none;
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    #confettiCanvas.is-active {
+      display: block;
+    }
+
+    /* =========================================================
+       2. CHUNKY 3D TACTILE BUTTONS (DUOLINGO-STYLE)
+       ========================================================= */
+    .btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 14px;
+      border: 2px solid #cbd5e1;
+      border-bottom: 4px solid #94a3b8;
+      background-color: #ffffff;
+      color: #1e293b;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.08s ease, border-bottom-width 0.08s ease, filter 0.12s ease, background-color 0.12s ease;
+    }
+
+    .btn svg {
+      width: 18px;
+      height: 18px;
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .btn:hover:not(:disabled) {
+      filter: brightness(1.04);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(2px);
+      border-bottom-width: 2px;
+    }
+
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-sky {
+      background-color: #38bdf8;
+      border-color: #0284c7;
+      border-bottom-color: #0369a1;
+      color: #ffffff;
+      text-shadow: 0 1px 0 rgba(3, 105, 161, 0.4);
+    }
+
+    .btn-purple {
+      background-color: #a855f7;
+      border-color: #9333ea;
+      border-bottom-color: #6b21a8;
+      color: #ffffff;
+      text-shadow: 0 1px 0 rgba(88, 28, 135, 0.35);
+    }
+
+    .btn-amber {
+      background-color: #fb923c;
+      border-color: #ea580c;
+      border-bottom-color: #c2410c;
+      color: #ffffff;
+      text-shadow: 0 1px 0 rgba(154, 52, 18, 0.35);
+    }
+
+    .btn-emerald {
+      background-color: #22c55e;
+      border-color: #16a34a;
+      border-bottom-color: #15803d;
+      color: #ffffff;
+      text-shadow: 0 1px 0 rgba(21, 128, 61, 0.35);
+    }
+
+    .btn-coral {
+      background-color: #fb7185;
+      border-color: #e11d48;
+      border-bottom-color: #be123c;
+      color: #ffffff;
+      text-shadow: 0 1px 0 rgba(159, 18, 57, 0.35);
+    }
+
+    .btn-indigo {
+      background-color: #6366f1;
+      border-color: #4f46e5;
+      border-bottom-color: #3730a3;
+      color: #ffffff;
+      text-shadow: 0 1px 0 rgba(49, 46, 129, 0.35);
+    }
+
+    .btn-sunny {
+      background-color: #facc15;
+      border-color: #eab308;
+      border-bottom-color: #ca8a04;
+      color: #713f12;
+    }
+
+    .btn-icon-only {
+      padding: 8px 11px;
+    }
+
+    /* =========================================================
+       3. COLORFUL TOP HEADER BAR (FLUSH AT TOP)
+       ========================================================= */
+    header {
+      flex: 0 0 auto;
+      width: 100%;
+      background: linear-gradient(90deg, #ffffff 0%, #fefce8 52%, #f0f9ff 100%);
+      border-bottom: 4px solid #7dd3fc;
+      padding: 8px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      box-shadow: 0 4px 14px rgba(14, 116, 144, 0.12);
+      z-index: 20;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #fb7185 0%, #f59e0b 100%);
+      border: 2px solid #ea580c;
+      border-bottom: 4px solid #c2410c;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 3px 8px rgba(234, 88, 12, 0.25);
+    }
+
+    .brand-icon svg {
+      width: 28px;
+      height: 28px;
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.4rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: #1e3a8a;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .brand-title span {
+      color: #ea580c;
+    }
+
+    .header-controls {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Missing Tiles Stepper: Missing: [ - ] 3 [ + ] */
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 14px;
+      background-color: #fef3c7;
+      border: 2px solid #fbbf24;
+      border-bottom: 4px solid #d97706;
+    }
+
+    .stepper-label {
+      font-size: 0.86rem;
+      font-weight: 900;
+      color: #92400e;
+      margin-right: 2px;
+      white-space: nowrap;
+    }
+
+    .stepper-btn {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border-radius: 9px;
+      font-size: 1.15rem;
+      font-weight: 900;
+      border: 2px solid #f59e0b;
+      border-bottom: 3px solid #b45309;
+      background-color: #ffffff;
+      color: #b45309;
+    }
+
+    .stepper-value {
+      min-width: 24px;
+      text-align: center;
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: #c2410c;
+    }
+
+    /* Display Mode Segmented Toggle */
+    .segmented {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: 14px;
+      background-color: #e0e7ff;
+      border: 2px solid #a5b4fc;
+      border-bottom: 4px solid #818cf8;
+      gap: 3px;
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: #4338ca;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 900;
+      padding: 6px 11px;
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .seg-btn:hover:not(.active) {
+      background-color: rgba(255, 255, 255, 0.5);
+    }
+
+    .seg-btn.active {
+      background-color: #4f46e5;
+      color: #ffffff;
+      box-shadow: 0 2px 5px rgba(79, 70, 229, 0.3);
+    }
+
+    /* Grid Size Segmented Toggle (3x3, 4x4, 5x5) */
+    .segmented-size {
+      background-color: #ccfbf1;
+      border-color: #5eead4;
+      border-bottom-color: #14b8a6;
+    }
+
+    .segmented-size .seg-btn {
+      color: #0f766e;
+      padding: 6px 12px;
+      font-size: 0.9rem;
+    }
+
+    .segmented-size .seg-btn.active {
+      background-color: #0d9488;
+      color: #ffffff;
+      box-shadow: 0 2px 5px rgba(13, 148, 136, 0.32);
+    }
+
+    /* =========================================================
+       4. MAIN WORKSPACE (PLAYFUL CENTERED SUDOKU BOARD)
+       ========================================================= */
+    #boardStage {
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 16px;
+      overflow: hidden;
+    }
+
+    /* Rainbow-rimmed chunky board frame */
+    .board-frame {
+      padding: 10px;
+      border-radius: 30px;
+      background: linear-gradient(135deg, #fb7185 0%, #facc15 28%, #4ade80 56%, #38bdf8 80%, #a855f7 100%);
+      box-shadow:
+        0 14px 32px rgba(30, 58, 138, 0.18),
+        0 6px 0 rgba(49, 46, 129, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sudoku-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      width: 100%;
+      height: 100%;
+      background-color: #ffffff;
+      border: 6px solid #312e81;
+      border-radius: 20px;
+      overflow: hidden;
+    }
+
+    .sudoku-grid.size-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+    }
+
+    .sudoku-grid.size-5 {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-rows: repeat(5, minmax(0, 1fr));
+    }
+
+    /* Individual Sudoku Cell (Clean colorless boxes) */
+    .sudoku-cell {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background-color: #ffffff;
+      border-right: 3px solid #cbd5e1;
+      border-bottom: 3px solid #cbd5e1;
+      padding: 6px;
+      overflow: hidden;
+      transition: background-color 0.14s ease, box-shadow 0.14s ease, transform 0.12s ease;
+    }
+
+    .size-3 .sudoku-cell {
+      border-right: 3.5px solid #cbd5e1;
+      border-bottom: 3.5px solid #cbd5e1;
+      padding: 8px;
+    }
+
+    .size-5 .sudoku-cell {
+      border-right: 2.5px solid #cbd5e1;
+      border-bottom: 2.5px solid #cbd5e1;
+      padding: 4px;
+    }
+
+    .sudoku-cell.last-col {
+      border-right: none;
+    }
+
+    .sudoku-cell.last-row {
+      border-bottom: none;
+    }
+
+    /* Locked Clue Cell */
+    .sudoku-cell.cell-given {
+      background-color: #ffffff;
+      cursor: default;
+    }
+
+    /* Missing Question Box Cell */
+    .sudoku-cell.cell-empty {
+      background-color: #ffffff;
+      cursor: pointer;
+    }
+
+    .sudoku-cell.cell-empty::before {
+      content: "";
+      position: absolute;
+      inset: 7px;
+      border: 3.5px dashed #94a3b8;
+      border-radius: 16px;
+      pointer-events: none;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .size-5 .sudoku-cell.cell-empty::before {
+      inset: 4px;
+      border-width: 3px;
+      border-radius: 12px;
+    }
+
+    .sudoku-cell.cell-empty:hover {
+      background-color: #f8fafc;
+    }
+
+    .sudoku-cell.cell-empty:hover::before {
+      border-color: #4f46e5;
+    }
+
+    .qmark-badge {
+      width: clamp(46px, 7.5vw, 76px);
+      height: clamp(46px, 7.5vw, 76px);
+      border-radius: 50%;
+      background: linear-gradient(145deg, #38bdf8 0%, #6366f1 100%);
+      border: 3px solid #ffffff;
+      box-shadow: 0 5px 0 rgba(67, 56, 202, 0.35), 0 8px 14px rgba(56, 189, 248, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-size: clamp(1.9rem, 4.4vw, 3.1rem);
+      font-weight: 900;
+      line-height: 1;
+      pointer-events: none;
+      animation: gentleBounce 2.1s ease-in-out infinite;
+    }
+
+    .size-3 .qmark-badge {
+      width: clamp(58px, 9.5vw, 96px);
+      height: clamp(58px, 9.5vw, 96px);
+      font-size: clamp(2.4rem, 5.4vw, 3.8rem);
+    }
+
+    .size-5 .qmark-badge {
+      width: clamp(34px, 5.8vw, 56px);
+      height: clamp(34px, 5.8vw, 56px);
+      font-size: clamp(1.4rem, 3.2vw, 2.3rem);
+      border-width: 2.5px;
+    }
+
+    /* Student-Filled Sticker Cell */
+    .sudoku-cell.cell-student {
+      background-color: #ffffff;
+      cursor: pointer;
+    }
+
+    .sudoku-cell.cell-student::before {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border: 3.5px solid #3b82f6;
+      border-radius: 16px;
+      background-color: #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .size-5 .sudoku-cell.cell-student::before {
+      inset: 3px;
+      border-width: 3px;
+      border-radius: 12px;
+    }
+
+    .sudoku-cell.cell-student:hover::before {
+      filter: brightness(0.97);
+    }
+
+    /* Row / Column / 2x2 Box Sunny Highlight while Picker is open */
+    .sudoku-cell.cell-peer {
+      box-shadow: inset 0 0 0 999px rgba(254, 240, 138, 0.42);
+    }
+
+    .sudoku-cell.cell-selected {
+      background-color: #fef08a !important;
+      box-shadow: inset 0 0 0 6px #f59e0b !important;
+      z-index: 4;
+    }
+
+    .sudoku-cell.cell-selected::before {
+      border-color: #d97706;
+    }
+
+    /* Conflict & Correct States */
+    .sudoku-cell.cell-conflict {
+      background-color: #fee2e2 !important;
+      box-shadow: inset 0 0 0 5px #ef4444 !important;
+      z-index: 5;
+    }
+
+    .sudoku-cell.cell-correct {
+      background-color: #dcfce7 !important;
+      box-shadow: inset 0 0 0 5px #22c55e !important;
+      z-index: 5;
+    }
+
+    /* Cell Inner Content */
+    .cell-inner {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .cell-svg {
+      width: 60%;
+      height: 60%;
+      max-width: 104px;
+      max-height: 104px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .size-3 .cell-svg {
+      width: 62%;
+      height: 62%;
+      max-width: 132px;
+      max-height: 132px;
+    }
+
+    .size-5 .cell-svg {
+      width: 56%;
+      height: 56%;
+      max-width: 78px;
+      max-height: 78px;
+    }
+
+    .cell-svg svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .cell-label {
+      font-size: clamp(0.76rem, 1.65vw, 1.15rem);
+      font-weight: 900;
+      text-align: center;
+      line-height: 1.08;
+      margin-top: 3px;
+      padding: 2px 6px;
+      border-radius: 8px;
+      word-break: break-word;
+    }
+
+    .size-3 .cell-label {
+      font-size: clamp(0.95rem, 2.2vw, 1.48rem);
+      margin-top: 5px;
+    }
+
+    .size-5 .cell-label {
+      font-size: clamp(0.62rem, 1.25vw, 0.92rem);
+      margin-top: 2px;
+      padding: 1px 3px;
+      line-height: 1.04;
+    }
+
+    .mode-icons .cell-svg {
+      width: 78%;
+      height: 78%;
+      max-width: 126px;
+      max-height: 126px;
+    }
+
+    .size-3.mode-icons .cell-svg {
+      max-width: 158px;
+      max-height: 158px;
+    }
+
+    .size-5.mode-icons .cell-svg {
+      width: 74%;
+      height: 74%;
+      max-width: 96px;
+      max-height: 96px;
+    }
+
+    .mode-words .cell-label {
+      font-size: clamp(0.95rem, 2.2vw, 1.5rem);
+      margin-top: 0;
+    }
+
+    .size-3.mode-words .cell-label {
+      font-size: clamp(1.15rem, 2.8vw, 1.9rem);
+    }
+
+    .size-5.mode-words .cell-label {
+      font-size: clamp(0.76rem, 1.65vw, 1.18rem);
+    }
+
+    /* Corner Badges */
+    .badge-lock {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background-color: rgba(255, 255, 255, 0.72);
+      color: #64748b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .badge-lock svg {
+      width: 11px;
+      height: 11px;
+      display: block;
+    }
+
+    .badge-star {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background-color: #facc15;
+      border: 2px solid #ffffff;
+      color: #b45309;
+      box-shadow: 0 2px 5px rgba(180, 83, 9, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .badge-star svg {
+      width: 13px;
+      height: 13px;
+      display: block;
+    }
+
+    .badge-qnum {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      min-width: 30px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background-color: #4f46e5;
+      border: 2px solid #ffffff;
+      color: #ffffff;
+      font-size: clamp(0.88rem, 1.7vw, 1.2rem);
+      font-weight: 900;
+      line-height: 1.1;
+      text-align: center;
+      box-shadow: 0 2px 6px rgba(49, 46, 129, 0.3);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .size-3 .badge-qnum {
+      top: 12px;
+      left: 12px;
+      min-width: 36px;
+      padding: 4px 11px;
+      font-size: clamp(1rem, 2vw, 1.38rem);
+    }
+
+    .size-5 .badge-qnum {
+      top: 6px;
+      left: 6px;
+      min-width: 22px;
+      padding: 2px 6px;
+      border-width: 1.5px;
+      font-size: clamp(0.68rem, 1.2vw, 0.9rem);
+    }
+
+    .size-5 .badge-lock {
+      top: 4px;
+      right: 4px;
+      width: 15px;
+      height: 15px;
+    }
+
+    .size-5 .badge-lock svg {
+      width: 9px;
+      height: 9px;
+    }
+
+    .size-5 .badge-star {
+      top: 6px;
+      right: 6px;
+      width: 18px;
+      height: 18px;
+    }
+
+    .size-5 .badge-star svg {
+      width: 10px;
+      height: 10px;
+    }
+
+    /* Playful Micro-Animations */
+    @keyframes gentleBounce {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-4px) scale(1.05); }
+    }
+
+    @keyframes stickerPop {
+      0% { transform: scale(0.45) rotate(-8deg); opacity: 0.4; }
+      65% { transform: scale(1.12) rotate(3deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .anim-sticker {
+      animation: stickerPop 0.28s cubic-bezier(0.22, 1.28, 0.36, 1);
+    }
+
+    @keyframes shakeCell {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    .anim-shake {
+      animation: shakeCell 0.36s ease;
+    }
+
+    @keyframes winStarPop {
+      0% { transform: scale(0.3) rotate(-25deg); opacity: 0; }
+      70% { transform: scale(1.18) rotate(8deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    /* =========================================================
+       5. COMPACT BOTTOM ACTION BAR (NO HINT BUTTON)
+       ========================================================= */
+    .action-bar {
+      flex: 0 0 auto;
+      width: 100%;
+      background: linear-gradient(90deg, #ffffff 0%, #f0f9ff 50%, #fefce8 100%);
+      border-top: 4px solid #7dd3fc;
+      padding: 9px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px 14px;
+      box-shadow: 0 -4px 14px rgba(14, 116, 144, 0.1);
+      z-index: 20;
+    }
+
+    .live-toggle-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 13px;
+      border-radius: 14px;
+      border: 2px solid #cbd5e1;
+      border-bottom: 4px solid #94a3b8;
+      background-color: #ffffff;
+      color: #334155;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .live-toggle-btn.is-on {
+      background-color: #dcfce7;
+      border-color: #4ade80;
+      border-bottom-color: #16a34a;
+      color: #166534;
+    }
+
+    .toggle-track {
+      position: relative;
+      width: 40px;
+      height: 22px;
+      border-radius: 999px;
+      background-color: #cbd5e1;
+      transition: background-color 0.18s ease;
+    }
+
+    .live-toggle-btn.is-on .toggle-track {
+      background-color: #22c55e;
+    }
+
+    .toggle-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background-color: #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+      transition: transform 0.18s ease;
+    }
+
+    .live-toggle-btn.is-on .toggle-thumb {
+      transform: translateX(18px);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 142px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background-color: #e0f2fe;
+      border: 2.5px solid #38bdf8;
+      color: #0369a1;
+      font-size: 0.95rem;
+      font-weight: 900;
+      text-align: center;
+      transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    }
+
+    .status-pill.type-success {
+      background-color: #dcfce7;
+      border-color: #22c55e;
+      color: #15803d;
+    }
+
+    .status-pill.type-warning {
+      background-color: #fef3c7;
+      border-color: #f59e0b;
+      color: #b45309;
+    }
+
+    .status-pill.type-error {
+      background-color: #fee2e2;
+      border-color: #ef4444;
+      color: #b91c1c;
+    }
+
+    /* =========================================================
+       6. MODALS (ROOM PICKER POPUP, TEACHER ROOMS, WIN)
+       ========================================================= */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background-color: rgba(30, 41, 59, 0.56);
+      backdrop-filter: blur(4px);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 470px;
+      background-color: #ffffff;
+      border-radius: 28px;
+      border: 5px solid #818cf8;
+      padding: 20px 22px 22px;
+      box-shadow: 0 24px 48px rgba(15, 23, 42, 0.28);
+      animation: stickerPop 0.2s cubic-bezier(0.22, 1.2, 0.36, 1);
+    }
+
+    .modal-card.picker-card {
+      max-width: 520px;
+      border-color: #38bdf8;
+      background: linear-gradient(180deg, #ffffff 0%, #f0f9ff 100%);
+    }
+
+    .modal-card.win-card {
+      max-width: 430px;
+      text-align: center;
+      border-color: #facc15;
+      background: linear-gradient(180deg, #fefce8 0%, #ffffff 52%, #ecfdf5 100%);
+      padding: 26px 24px 24px;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: #1e3a8a;
+      line-height: 1.15;
+    }
+
+    .modal-subtitle {
+      margin: 4px 0 0;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #64748b;
+    }
+
+    .modal-close {
+      appearance: none;
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 2px solid #cbd5e1;
+      border-bottom: 4px solid #94a3b8;
+      background-color: #f8fafc;
+      color: #475569;
+      font-size: 1.1rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .modal-close:hover {
+      background-color: #fee2e2;
+      border-color: #fca5a5;
+      border-bottom-color: #ef4444;
+      color: #b91c1c;
+    }
+
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    /* A / B / C / D Listening & Choice Picker Cards */
+    .picker-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      background-color: #e0f2fe;
+      border: 2px solid #7dd3fc;
+    }
+
+    .picker-hint {
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: #0369a1;
+      line-height: 1.2;
+    }
+
+    .picker-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin: 14px 0 16px;
+    }
+
+    .abcd-card {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      padding: 10px;
+      border-radius: 22px;
+      background-color: #ffffff;
+      border: 3px solid #cbd5e1;
+      border-bottom-width: 6px;
+      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.07);
+      transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.12s ease, box-shadow 0.16s ease;
+    }
+
+    .abcd-card.is-speaking {
+      border-color: #f59e0b;
+      border-bottom-color: #d97706;
+      background-color: #fefce8;
+      box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.45), 0 8px 18px rgba(217, 119, 6, 0.2);
+      transform: scale(1.02);
+    }
+
+    .abcd-card.is-listened:not(.is-speaking) {
+      border-color: #38bdf8;
+      border-bottom-color: #0284c7;
+      background-color: #f0f9ff;
+    }
+
+    .abcd-listen-btn {
+      appearance: none;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 12px 10px;
+      border-radius: 14px;
+      border: 2px solid #e2e8f0;
+      background-color: #f8fafc;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background-color 0.14s ease, transform 0.08s ease;
+    }
+
+    .abcd-listen-btn:hover {
+      background-color: #e0f2fe;
+      border-color: #7dd3fc;
+    }
+
+    .abcd-listen-btn:active {
+      transform: scale(0.97);
+    }
+
+    .abcd-letter {
+      font-size: 2.35rem;
+      font-weight: 900;
+      line-height: 1;
+      color: #1e3a8a;
+    }
+
+    .abcd-speaker {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #38bdf8 0%, #6366f1 100%);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 3px 0 rgba(55, 48, 163, 0.35);
+    }
+
+    .abcd-card.is-speaking .abcd-speaker {
+      background: linear-gradient(135deg, #facc15 0%, #f97316 100%);
+      animation: speakPulse 0.7s ease-in-out infinite;
+    }
+
+    .abcd-speaker svg {
+      width: 22px;
+      height: 22px;
+      display: block;
+    }
+
+    .abcd-choose-btn {
+      width: 100%;
+      padding: 9px 10px;
+      font-size: 0.92rem;
+    }
+
+    @keyframes speakPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.14); }
+    }
+
+    /* Teacher Rooms Selector Modal */
+    .autorotate-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 14px 0 12px;
+      padding: 11px 14px;
+      border-radius: 16px;
+      background-color: #eef2ff;
+      border: 2.5px solid #a5b4fc;
+      cursor: pointer;
+    }
+
+    .autorotate-box input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      accent-color: #4f46e5;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .rooms-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .room-option {
+      appearance: none;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 14px;
+      border-radius: 16px;
+      border: 2.5px solid #cbd5e1;
+      border-bottom-width: 5px;
+      background-color: #f8fafc;
+      font-family: inherit;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.08s ease, opacity 0.14s ease;
+    }
+
+    .room-option.dimmed {
+      opacity: 0.7;
+    }
+
+    .room-option:active {
+      transform: translateY(2px);
+    }
+
+    .room-option-svg {
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .room-option-svg svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .room-option-name {
+      flex: 1;
+      font-size: 1.04rem;
+      font-weight: 900;
+    }
+
+    .room-check {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      border: 2.5px solid #cbd5e1;
+      background-color: #ffffff;
+      color: transparent;
+      font-size: 1rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .room-check.checked {
+      background-color: #22c55e;
+      border-color: #16a34a;
+      color: #ffffff;
+    }
+
+    .rooms-status {
+      margin-top: 10px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      text-align: center;
+      min-height: 20px;
+    }
+
+    /* Win Celebration Stars */
+    .win-stars {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .win-star {
+      display: inline-flex;
+      animation: winStarPop 0.55s cubic-bezier(0.22, 1.35, 0.36, 1) both;
+    }
+
+    .win-star.mid {
+      animation-delay: 0.1s;
+    }
+
+    .win-star.right {
+      animation-delay: 0.2s;
+    }
+
+    .win-badge-pill {
+      display: inline-block;
+      margin: 14px 0 8px;
+      padding: 8px 18px;
+      border-radius: 999px;
+      background-color: #fef08a;
+      border: 2.5px solid #f59e0b;
+      color: #92400e;
+      font-size: 1rem;
+      font-weight: 900;
+    }
+
+    /* Large Smartboard Results Screen Modal */
+    .modal-card.results-card {
+      max-width: 780px;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      border-color: #4f46e5;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      padding: 20px 24px 20px;
+    }
+
+    .results-summary {
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      margin-top: 10px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background-color: #e0e7ff;
+      border: 2.5px solid #818cf8;
+      color: #312e81;
+      font-size: 1.05rem;
+      font-weight: 900;
+    }
+
+    .results-list {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin: 14px 0 6px;
+      padding: 2px 4px 4px 2px;
+    }
+
+    .result-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 14px 18px;
+      border-radius: 20px;
+      background-color: #ffffff;
+      border: 3.5px solid #cbd5e1;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.06);
+    }
+
+    .result-row.is-correct {
+      border-color: #22c55e;
+      background-color: #f0fdf4;
+    }
+
+    .result-row.is-wrong {
+      border-color: #ef4444;
+      background-color: #fef2f2;
+    }
+
+    .result-num {
+      flex-shrink: 0;
+      min-width: 74px;
+      padding: 8px 14px;
+      border-radius: 16px;
+      background-color: #4f46e5;
+      color: #ffffff;
+      font-size: clamp(1.5rem, 3vw, 2.2rem);
+      font-weight: 900;
+      line-height: 1;
+      text-align: center;
+      box-shadow: 0 4px 0 #312e81;
+    }
+
+    .result-icon {
+      flex-shrink: 0;
+      width: 56px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .result-icon svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .result-body {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .result-answer {
+      font-size: clamp(1.65rem, 3.6vw, 2.55rem);
+      font-weight: 900;
+      color: #0f172a;
+      line-height: 1.08;
+      word-break: break-word;
+    }
+
+    .result-meta {
+      font-size: clamp(0.95rem, 1.6vw, 1.15rem);
+      font-weight: 800;
+      color: #475569;
+      line-height: 1.2;
+    }
+
+    .result-meta.meta-correct {
+      color: #15803d;
+    }
+
+    .result-meta.meta-wrong {
+      color: #b91c1c;
+    }
+
+    .result-speak-btn {
+      flex-shrink: 0;
+      width: 48px;
+      height: 48px;
+      padding: 0;
+      border-radius: 14px;
+    }
+
+    .result-speak-btn svg {
+      width: 24px;
+      height: 24px;
+    }
+
+    /* Responsive Tweaks for Compact Screens */
+    @media (max-width: 640px) {
+      header {
+        padding: 6px 10px;
+      }
+
+      .brand-title {
+        font-size: 1.15rem;
+      }
+
+      .btn {
+        padding: 7px 10px;
+        font-size: 0.82rem;
+      }
+
+      .abcd-letter {
+        font-size: 1.9rem;
+      }
+
+      .abcd-speaker {
+        width: 36px;
+        height: 36px;
+      }
+
+      .result-row {
+        gap: 10px;
+        padding: 10px 12px;
+      }
+
+      .result-num {
+        min-width: 54px;
+        padding: 6px 10px;
+        font-size: 1.3rem;
+      }
+
+      .result-icon {
+        width: 42px;
+        height: 42px;
+      }
+
+      .result-answer {
+        font-size: 1.35rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Fixed Confetti Overlay (Hidden when inactive; never affects document flow) -->
+  <canvas id="confettiCanvas"></canvas>
+
+  <!-- Strict Full-Viewport App Shell -->
+  <div id="app">
+    <!-- ==================== COLORFUL TOP HEADER BAR ==================== -->
+    <header>
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M4 17L18 5L32 17" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M8 15V30H28V15" fill="#fef3c7" stroke="#ffffff" stroke-width="2.4" stroke-linejoin="round"/>
+            <rect x="14.5" y="19.5" width="7" height="10.5" rx="1.5" fill="#38bdf8" stroke="#0284c7" stroke-width="1.8"/>
+            <circle cx="19.5" cy="25" r="1.1" fill="#fde047"/>
+          </svg>
+        </div>
+        <h1 class="brand-title">House <span>Sudoku</span></h1>
+      </div>
+
+      <div class="header-controls">
+        <!-- Grid Size Selector (3x3 and 5x5 only) -->
+        <div class="segmented segmented-size" role="group" aria-label="Grid Size">
+          <button class="seg-btn size-btn active" type="button" data-size="3">3&times;3</button>
+          <button class="seg-btn size-btn" type="button" data-size="5">5&times;5</button>
+        </div>
+
+        <!-- Rooms (N/5) Selector Button -->
+        <button id="roomsBtn" class="btn btn-purple" type="button" title="Choose which rooms appear">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+          </svg>
+          <span id="roomsBtnText">Rooms (3/5)</span>
+        </button>
+
+        <!-- Missing Tiles Stepper (clamped by grid size, default 3) -->
+        <div class="stepper" role="group" aria-label="Missing Tiles Count">
+          <span class="stepper-label">Missing:</span>
+          <button id="missingDecBtn" class="btn stepper-btn" type="button" aria-label="Decrease missing tiles">&minus;</button>
+          <span id="missingValue" class="stepper-value">3</span>
+          <button id="missingIncBtn" class="btn stepper-btn" type="button" aria-label="Increase missing tiles">+</button>
+        </div>
+
+        <!-- Display Mode Segmented Toggle -->
+        <div class="segmented" role="group" aria-label="Display Mode">
+          <button class="seg-btn active" type="button" data-mode="both">Icons + Words</button>
+          <button class="seg-btn" type="button" data-mode="icons">Icons</button>
+          <button class="seg-btn" type="button" data-mode="words">Words</button>
+        </div>
+
+        <!-- Sound Toggle -->
+        <button id="soundBtn" class="btn btn-sunny btn-icon-only" type="button" title="Toggle Sound Effects" aria-label="Toggle Sound">
+          <svg id="soundOnIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#713f12" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="soundOffIcon" width="18" height="18" style="display:none;" viewBox="0 0 24 24" fill="none" stroke="#78716c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+
+        <!-- Fullscreen Toggle -->
+        <button id="fullscreenBtn" class="btn btn-indigo" type="button" title="Toggle Fullscreen">
+          <svg id="fsEnterIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+          <svg id="fsExitIcon" width="18" height="18" style="display:none;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="4 14 10 14 10 20"></polyline>
+            <polyline points="20 10 14 10 14 4"></polyline>
+            <line x1="14" y1="10" x2="21" y2="3"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+          <span>Fullscreen</span>
+        </button>
+
+        <!-- Vibrant New Game Button -->
+        <button id="newGameBtn" class="btn btn-sky" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+          <span>New Game</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== MAIN WORKSPACE (CENTERED BOARD) ==================== -->
+    <main id="boardStage">
+      <div id="boardFrame" class="board-frame">
+        <div id="sudokuBoard" class="sudoku-grid size-3 mode-both" role="grid" aria-label="3 by 3 House Sudoku Board"></div>
+      </div>
+    </main>
+
+    <!-- ==================== COMPACT BOTTOM ACTION BAR (NO HINT BUTTON) ==================== -->
+    <footer class="action-bar" aria-label="Game Controls">
+      <button id="undoBtn" class="btn btn-amber" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 7v6h6"></path>
+          <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path>
+        </svg>
+        <span>Undo</span>
+      </button>
+
+      <button id="checkBtn" class="btn btn-emerald" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        <span>Check</span>
+      </button>
+
+      <button id="resultsBtn" class="btn btn-indigo" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="8" y1="6" x2="21" y2="6"></line>
+          <line x1="8" y1="12" x2="21" y2="12"></line>
+          <line x1="8" y1="18" x2="21" y2="18"></line>
+          <line x1="3" y1="6" x2="3.01" y2="6"></line>
+          <line x1="3" y1="12" x2="3.01" y2="12"></line>
+          <line x1="3" y1="18" x2="3.01" y2="18"></line>
+        </svg>
+        <span>Results</span>
+      </button>
+
+      <button id="liveCheckBtn" class="live-toggle-btn is-on" type="button" role="switch" aria-checked="true">
+        <span>Live Check</span>
+        <span class="toggle-track" aria-hidden="true">
+          <span class="toggle-thumb"></span>
+        </span>
+      </button>
+
+      <div id="statusPill" class="status-pill" aria-live="polite">
+        Remaining: 3
+      </div>
+    </footer>
+  </div>
+
+  <!-- ==================== ROOM PICKER POPUP MODAL (A, B, C, D + TTS) ==================== -->
+  <div id="pickerModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pickerModalTitle">
+    <div id="pickerCard" class="modal-card picker-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="pickerModalTitle" class="modal-title">Listen &amp; Choose!</h2>
+          <p class="modal-subtitle">Tap A, B, C, or D to listen, and tap Choose anytime.</p>
+        </div>
+        <button id="closePickerBtn" class="modal-close" type="button" aria-label="Cancel">&#10005;</button>
+      </div>
+
+      <div class="picker-toolbar">
+        <span id="pickerHint" class="picker-hint">Tap a letter to listen, or choose anytime!</span>
+        <button id="playAllTtsBtn" class="btn btn-sky" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <span>Play All (A&ndash;D)</span>
+        </button>
+      </div>
+
+      <div id="pickerGrid" class="picker-grid"></div>
+
+      <div class="modal-footer">
+        <button id="pickerEraseBtn" class="btn btn-coral" type="button" style="display:none;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 20H7L3 16a2 2 0 0 1 0-2.83l9.17-9.17a2 2 0 0 1 2.83 0L21 10a2 2 0 0 1 0 2.83L14 20"></path>
+            <path d="M6.5 11.5 12.5 17.5"></path>
+          </svg>
+          <span>Erase</span>
+        </button>
+        <button id="cancelPickerBtn" class="btn" type="button">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TEACHER ROOM SELECTOR MODAL ==================== -->
+  <div id="roomsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="roomsModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="roomsModalTitle" class="modal-title">Choose 4 Rooms</h2>
+          <p id="roomsModalSubtitle" class="modal-subtitle">Pick 4 of the 5 rooms, or auto-rotate each game.</p>
+        </div>
+        <button id="closeRoomsBtn" class="modal-close" type="button" aria-label="Close">&#10005;</button>
+      </div>
+
+      <label id="autoRotateBox" class="autorotate-box">
+        <div>
+          <div id="autoRotateTitle" style="font-weight:900;color:#312e81;font-size:0.96rem;">Auto-Rotate 4 of 5 Rooms</div>
+          <div id="autoRotateDesc" style="font-weight:700;color:#4f46e5;font-size:0.8rem;">Rotates rooms automatically on New Game</div>
+        </div>
+        <input id="autoRotateCheck" type="checkbox" checked />
+      </label>
+
+      <div id="roomsList" class="rooms-list"></div>
+      <div id="roomsStatus" class="rooms-status"></div>
+
+      <div class="modal-footer">
+        <button id="applyRoomsBtn" class="btn btn-emerald" type="button">Apply &amp; Play!</button>
+        <button id="cancelRoomsBtn" class="btn" type="button">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JOYFUL WIN CELEBRATION MODAL ==================== -->
+  <div id="winModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="winModalTitle">
+    <div class="modal-card win-card">
+      <div class="win-stars" aria-hidden="true">
+        <span class="win-star">
+          <svg width="46" height="46" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M24 4L29.8 16.2L43.2 18L33.4 27.4L35.8 40.8L24 34.4L12.2 40.8L14.6 27.4L4.8 18L18.2 16.2L24 4Z" fill="#facc15" stroke="#d97706" stroke-width="3" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="win-star mid">
+          <svg width="62" height="62" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M24 4L29.8 16.2L43.2 18L33.4 27.4L35.8 40.8L24 34.4L12.2 40.8L14.6 27.4L4.8 18L18.2 16.2L24 4Z" fill="#fde047" stroke="#ea580c" stroke-width="3" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="win-star right">
+          <svg width="46" height="46" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M24 4L29.8 16.2L43.2 18L33.4 27.4L35.8 40.8L24 34.4L12.2 40.8L14.6 27.4L4.8 18L18.2 16.2L24 4Z" fill="#facc15" stroke="#d97706" stroke-width="3" stroke-linejoin="round"/>
+          </svg>
+        </span>
+      </div>
+
+      <h2 id="winModalTitle" class="modal-title" style="font-size:1.85rem;color:#15803d;">Awesome Job!</h2>
+      <p id="winSubtitle" class="modal-subtitle" style="font-size:1.08rem;color:#1e3a8a;margin-top:6px;">House Complete!</p>
+
+      <div id="winBadge" class="win-badge-pill">All 3 missing rooms solved!</div>
+
+      <div class="modal-footer">
+        <button id="playAgainBtn" class="btn btn-emerald" type="button" style="font-size:1.08rem;">Play Again!</button>
+        <button id="winResultsBtn" class="btn btn-indigo" type="button">Results</button>
+        <button id="viewBoardBtn" class="btn btn-sky" type="button">View Board</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LARGE RESULTS SCREEN MODAL ==================== -->
+  <div id="resultsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="resultsModalTitle">
+    <div class="modal-card results-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="resultsModalTitle" class="modal-title" style="font-size:1.8rem;">Answer Results</h2>
+          <p class="modal-subtitle" style="font-size:1rem;">All answers listed in order by question number.</p>
+        </div>
+        <button id="closeResultsBtn" class="modal-close" type="button" aria-label="Close Results">&#10005;</button>
+      </div>
+
+      <div id="resultsSummary" class="results-summary">0 / 3 Correct</div>
+
+      <div id="resultsList" class="results-list"></div>
+
+      <div class="modal-footer">
+        <button id="doneResultsBtn" class="btn btn-sky" type="button" style="font-size:1.05rem;padding:10px 24px;">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GAME SCRIPT ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================
+      // 1. 5-ROOM VOCABULARY POOL WITH DISTINCT VIBRANT THEMES
+      //    (Every SVG has explicit width="68" height="68")
+      // =========================================================
+      const HOUSE_ROOMS = [
+        {
+          id: 1,
+          name: 'Dining Room',
+          bg: '#ffedd5',        // Warm Coral / Orange theme
+          border: '#f97316',
+          borderDark: '#c2410c',
+          text: '#9a3412',
+          svg: '<svg width="68" height="68" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+            '<line x1="32" y1="3" x2="32" y2="11" stroke="#9A3412" stroke-width="2.8" stroke-linecap="round"/>' +
+            '<path d="M21 17C21 12.2 25.8 9.5 32 9.5C38.2 9.5 43 12.2 43 17H21Z" fill="#FB923C" stroke="#9A3412" stroke-width="2.5" stroke-linejoin="round"/>' +
+            '<circle cx="32" cy="18.5" r="2.4" fill="#FEF08A"/>' +
+            '<path d="M7 27V53M7 40H16V53" stroke="#C2410C" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+            '<path d="M57 27V53M57 40H48V53" stroke="#C2410C" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+            '<ellipse cx="25" cy="31.5" rx="5" ry="2.3" fill="#FFFFFF" stroke="#EA580C" stroke-width="2"/>' +
+            '<circle cx="25" cy="30.5" r="2.2" fill="#EF4444"/>' +
+            '<ellipse cx="39" cy="31.5" rx="5" ry="2.3" fill="#FFFFFF" stroke="#EA580C" stroke-width="2"/>' +
+            '<circle cx="39" cy="30.5" r="2.2" fill="#22C55E"/>' +
+            '<rect x="13" y="33" width="38" height="6.5" rx="3" fill="#F97316" stroke="#9A3412" stroke-width="2.6"/>' +
+            '<path d="M19 40V54M45 40V54" stroke="#9A3412" stroke-width="3.6" stroke-linecap="round"/>' +
+            '</svg>'
+        },
+        {
+          id: 2,
+          name: 'Living Room',
+          bg: '#fef9c3',        // Sunny Amber / Yellow theme
+          border: '#eab308',
+          borderDark: '#a16207',
+          text: '#854d0e',
+          svg: '<svg width="68" height="68" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+            '<ellipse cx="28" cy="54" rx="23" ry="4.5" fill="#FDE047" stroke="#CA8A04" stroke-width="1.8"/>' +
+            '<line x1="53" y1="20" x2="53" y2="50" stroke="#713F12" stroke-width="3" stroke-linecap="round"/>' +
+            '<path d="M46 21L49 10H57L60 21H46Z" fill="#FB923C" stroke="#9A3412" stroke-width="2.4" stroke-linejoin="round"/>' +
+            '<line x1="48" y1="50" x2="58" y2="50" stroke="#713F12" stroke-width="3.2" stroke-linecap="round"/>' +
+            '<rect x="8" y="18" width="36" height="17" rx="5" fill="#F59E0B" stroke="#78350F" stroke-width="2.6"/>' +
+            '<rect x="13" y="22.5" width="9" height="8.5" rx="2.5" fill="#FEF08A" stroke="#78350F" stroke-width="2"/>' +
+            '<rect x="30" y="22.5" width="9" height="8.5" rx="2.5" fill="#BAE6FD" stroke="#78350F" stroke-width="2"/>' +
+            '<rect x="8" y="32" width="36" height="11" rx="3.5" fill="#FBBF24" stroke="#78350F" stroke-width="2.6"/>' +
+            '<rect x="4" y="26" width="7" height="18" rx="3" fill="#D97706" stroke="#78350F" stroke-width="2.5"/>' +
+            '<rect x="41" y="26" width="7" height="18" rx="3" fill="#D97706" stroke="#78350F" stroke-width="2.5"/>' +
+            '<path d="M13 44V49M39 44V49" stroke="#78350F" stroke-width="3.2" stroke-linecap="round"/>' +
+            '</svg>'
+        },
+        {
+          id: 3,
+          name: 'Kitchen',
+          bg: '#d1fae5',        // Fresh Emerald / Mint Green theme
+          border: '#10b981',
+          borderDark: '#047857',
+          text: '#065f46',
+          svg: '<svg width="68" height="68" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+            '<rect x="6" y="7" width="16" height="47" rx="3.5" fill="#A7F3D0" stroke="#065F46" stroke-width="2.6"/>' +
+            '<line x1="6" y1="25" x2="22" y2="25" stroke="#065F46" stroke-width="2.4"/>' +
+            '<line x1="18" y1="13" x2="18" y2="20" stroke="#047857" stroke-width="2.6" stroke-linecap="round"/>' +
+            '<line x1="18" y1="30" x2="18" y2="40" stroke="#047857" stroke-width="2.6" stroke-linecap="round"/>' +
+            '<path d="M36 12C36 9.5 38 9.5 38 7" stroke="#059669" stroke-width="2.4" stroke-linecap="round"/>' +
+            '<path d="M43 11C43 8.5 45 8.5 45 6" stroke="#059669" stroke-width="2.4" stroke-linecap="round"/>' +
+            '<rect x="30" y="16" width="19" height="9" rx="2.5" fill="#34D399" stroke="#065F46" stroke-width="2.5"/>' +
+            '<path d="M27 19H30M49 19H55" stroke="#065F46" stroke-width="3" stroke-linecap="round"/>' +
+            '<rect x="26" y="25" width="32" height="29" rx="3.5" fill="#FFFFFF" stroke="#065F46" stroke-width="2.6"/>' +
+            '<circle cx="33" cy="31" r="2.3" fill="#10B981"/>' +
+            '<circle cx="42" cy="31" r="2.3" fill="#F59E0B"/>' +
+            '<circle cx="51" cy="31" r="2.3" fill="#EF4444"/>' +
+            '<rect x="31" y="36.5" width="22" height="12.5" rx="2.5" fill="#064E3B" stroke="#065F46" stroke-width="2"/>' +
+            '<path d="M35 40.5H49" stroke="#6EE7B7" stroke-width="2.6" stroke-linecap="round"/>' +
+            '</svg>'
+        },
+        {
+          id: 4,
+          name: 'Bathroom',
+          bg: '#e0f2fe',        // Bright Sky / Cyan Blue theme
+          border: '#0ea5e9',
+          borderDark: '#0369a1',
+          text: '#075985',
+          svg: '<svg width="68" height="68" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+            '<path d="M15 30V14C15 10.5 17.5 8 21 8C24.5 8 27 10 27 13" stroke="#0369A1" stroke-width="3.2" stroke-linecap="round"/>' +
+            '<path d="M23 13H31L29 17H25L23 13Z" fill="#38BDF8" stroke="#075985" stroke-width="2.2" stroke-linejoin="round"/>' +
+            '<line x1="25" y1="20" x2="24" y2="23.5" stroke="#0EA5E9" stroke-width="2.5" stroke-linecap="round"/>' +
+            '<line x1="29" y1="20" x2="30" y2="23.5" stroke="#0EA5E9" stroke-width="2.5" stroke-linecap="round"/>' +
+            '<circle cx="39" cy="23" r="4.8" fill="#BAE6FD" stroke="#0284C7" stroke-width="2.2"/>' +
+            '<circle cx="49" cy="18.5" r="3.4" fill="#FFFFFF" stroke="#0284C7" stroke-width="2"/>' +
+            '<circle cx="49" cy="25" r="2.7" fill="#7DD3FC" stroke="#0284C7" stroke-width="1.8"/>' +
+            '<path d="M8 31H56V37C56 45.28 49.28 52 41 52H23C14.72 52 8 45.28 8 37V31Z" fill="#FFFFFF" stroke="#0369A1" stroke-width="2.8" stroke-linejoin="round"/>' +
+            '<rect x="6" y="28" width="52" height="6" rx="3" fill="#38BDF8" stroke="#0369A1" stroke-width="2.5"/>' +
+            '<path d="M17 51L14 57M47 51L50 57" stroke="#0369A1" stroke-width="3.4" stroke-linecap="round"/>' +
+            '</svg>'
+        },
+        {
+          id: 5,
+          name: 'Bedroom',
+          bg: '#f3e8ff',        // Playful Lavender / Purple theme
+          border: '#a855f7',
+          borderDark: '#7e22ce',
+          text: '#581c87',
+          svg: '<svg width="68" height="68" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+            '<path d="M47 10C43 11 41 15 43 19C45 22 49 23 52 21C48 21.5 45.5 19 45.5 15.5C45.5 13 46.2 11.2 47 10Z" fill="#FDE047" stroke="#CA8A04" stroke-width="2" stroke-linejoin="round"/>' +
+            '<rect x="46" y="35" width="13" height="17" rx="2.5" fill="#C084FC" stroke="#581C87" stroke-width="2.4"/>' +
+            '<circle cx="52.5" cy="42" r="1.6" fill="#FEF08A"/>' +
+            '<path d="M48 28L50 22H55L57 28H48Z" fill="#FDE047" stroke="#A16207" stroke-width="2" stroke-linejoin="round"/>' +
+            '<line x1="52.5" y1="28" x2="52.5" y2="35" stroke="#581C87" stroke-width="2.4"/>' +
+            '<rect x="5" y="18" width="8" height="34" rx="2.5" fill="#7E22CE" stroke="#3B0764" stroke-width="2.6"/>' +
+            '<rect x="13" y="25" width="12" height="9" rx="3.5" fill="#FFFFFF" stroke="#6B21A8" stroke-width="2.4"/>' +
+            '<path d="M22 28H42V42H13V34C13 30.69 15.69 28 19 28H22Z" fill="#A855F7" stroke="#581C87" stroke-width="2.5" stroke-linejoin="round"/>' +
+            '<path d="M23 28V42" stroke="#E9D5FF" stroke-width="3" stroke-linecap="round"/>' +
+            '<rect x="11" y="40" width="32" height="8" rx="2.5" fill="#9333EA" stroke="#3B0764" stroke-width="2.5"/>' +
+            '<line x1="41" y1="48" x2="41" y2="52" stroke="#3B0764" stroke-width="3.2" stroke-linecap="round"/>' +
+            '</svg>'
+        }
+      ];
+
+      const SIZE_CONFIG = {
+        3: { size: 3, box: 0, minMissing: 1, maxMissing: 5, label: '3×3' },
+        5: { size: 5, box: 0, minMissing: 1, maxMissing: 12, label: '5×5' }
+      };
+
+      const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
+
+      function getRoomById(id) {
+        for (let i = 0; i < HOUSE_ROOMS.length; i++) {
+          if (HOUSE_ROOMS[i].id === id) return HOUSE_ROOMS[i];
+        }
+        return null;
+      }
+
+      // =========================================================
+      // 2. WEB AUDIO API SOUND EFFECTS & TEXT-TO-SPEECH (TTS)
+      // =========================================================
+      const SpeechFX = (function () {
+        let fallbackTimer = null;
+        let sequenceToken = 0;
+
+        function cancel() {
+          sequenceToken++;
+          clearTimeout(fallbackTimer);
+          if ('speechSynthesis' in window) {
+            try {
+              window.speechSynthesis.cancel();
+            } catch (e) {}
+          }
+        }
+
+        function speak(text, onStart, onEnd) {
+          cancel();
+          const token = sequenceToken;
+          let finished = false;
+
+          function done() {
+            if (finished) return;
+            finished = true;
+            clearTimeout(fallbackTimer);
+            if (token === sequenceToken && typeof onEnd === 'function') {
+              onEnd();
+            }
+          }
+
+          if (typeof onStart === 'function') onStart();
+
+          if (!('speechSynthesis' in window)) {
+            fallbackTimer = setTimeout(done, 500);
+            return;
+          }
+
+          try {
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'en-US';
+            utter.rate = 0.9;
+            utter.pitch = 1.0;
+            utter.onend = done;
+            utter.onerror = done;
+            // Safety fallback in case the browser never fires onend
+            fallbackTimer = setTimeout(done, 2600);
+            window.speechSynthesis.speak(utter);
+          } catch (e) {
+            fallbackTimer = setTimeout(done, 500);
+          }
+        }
+
+        function speakSequence(items, onItemStart, onItemEnd, onAllDone) {
+          cancel();
+          const token = sequenceToken;
+          let idx = 0;
+
+          function next() {
+            if (token !== sequenceToken) return;
+            if (idx >= items.length) {
+              if (typeof onAllDone === 'function') onAllDone();
+              return;
+            }
+            const current = items[idx];
+            const currentIdx = idx;
+            idx++;
+
+            let finished = false;
+            function finishItem() {
+              if (finished) return;
+              finished = true;
+              clearTimeout(fallbackTimer);
+              if (token !== sequenceToken) return;
+              if (typeof onItemEnd === 'function') onItemEnd(currentIdx);
+              fallbackTimer = setTimeout(next, 240);
+            }
+
+            if (typeof onItemStart === 'function') onItemStart(currentIdx);
+
+            if (!('speechSynthesis' in window)) {
+              fallbackTimer = setTimeout(finishItem, 650);
+              return;
+            }
+
+            try {
+              const utter = new SpeechSynthesisUtterance(current.text);
+              utter.lang = 'en-US';
+              utter.rate = 0.9;
+              utter.pitch = 1.0;
+              utter.onend = finishItem;
+              utter.onerror = finishItem;
+              fallbackTimer = setTimeout(finishItem, 2800);
+              window.speechSynthesis.speak(utter);
+            } catch (e) {
+              fallbackTimer = setTimeout(finishItem, 650);
+            }
+          }
+
+          next();
+        }
+
+        return {
+          speak: speak,
+          speakSequence: speakSequence,
+          cancel: cancel
+        };
+      })();
+
+      const SoundFX = (function () {
+        let ctx = null;
+        let enabled = true;
+
+        function getCtx() {
+          if (!enabled) return null;
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) ctx = new AudioCtx();
+          }
+          if (ctx && ctx.state === 'suspended') {
+            ctx.resume().catch(function () {});
+          }
+          return ctx;
+        }
+
+        function tone(freq, dur, type, vol, delay) {
+          const audio = getCtx();
+          if (!audio) return;
+          const now = audio.currentTime + (delay || 0);
+          const osc = audio.createOscillator();
+          const gain = audio.createGain();
+          osc.type = type || 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(vol || 0.13, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(gain);
+          gain.connect(audio.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        }
+
+        return {
+          toggle: function () {
+            enabled = !enabled;
+            if (enabled) tone(587.33, 0.09, 'triangle', 0.12, 0);
+            return enabled;
+          },
+          pop: function () {
+            tone(520, 0.08, 'triangle', 0.14, 0);
+            tone(740, 0.07, 'sine', 0.1, 0.04);
+          },
+          erase: function () {
+            tone(320, 0.09, 'sine', 0.1, 0);
+          },
+          chime: function () {
+            tone(587.33, 0.11, 'sine', 0.12, 0);
+            tone(880, 0.16, 'sine', 0.12, 0.09);
+          },
+          buzz: function () {
+            tone(190, 0.2, 'sawtooth', 0.06, 0);
+          },
+          win: function () {
+            [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach(function (f, i) {
+              tone(f, 0.25, 'triangle', 0.14, i * 0.09);
+            });
+          }
+        };
+      })();
+
+      // =========================================================
+      // 3. 3x3, 4x4 & 5x5 BACKTRACKING GENERATOR & UNIQUE SOLVER
+      // =========================================================
+      function shuffle(arr) {
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = a[i];
+          a[i] = a[j];
+          a[j] = tmp;
+        }
+        return a;
+      }
+
+      function isValidPlacement(grid, r, c, val, size, boxSize) {
+        for (let i = 0; i < size; i++) {
+          if (grid[r][i] === val || grid[i][c] === val) return false;
+        }
+        if (boxSize > 0) {
+          const br = Math.floor(r / boxSize) * boxSize;
+          const bc = Math.floor(c / boxSize) * boxSize;
+          for (let rr = br; rr < br + boxSize; rr++) {
+            for (let cc = bc; cc < bc + boxSize; cc++) {
+              if (grid[rr][cc] === val) return false;
+            }
+          }
+        }
+        return true;
+      }
+
+      function generateFullSolution(size, boxSize) {
+        const grid = Array.from({ length: size }, function () {
+          return Array(size).fill(0);
+        });
+        const nums = Array.from({ length: size }, function (_, idx) { return idx + 1; });
+
+        function solve(pos) {
+          if (pos === size * size) return true;
+          const r = Math.floor(pos / size);
+          const c = pos % size;
+          const order = shuffle(nums);
+          for (let i = 0; i < order.length; i++) {
+            const v = order[i];
+            if (isValidPlacement(grid, r, c, v, size, boxSize)) {
+              grid[r][c] = v;
+              if (solve(pos + 1)) return true;
+              grid[r][c] = 0;
+            }
+          }
+          return false;
+        }
+
+        solve(0);
+        return grid;
+      }
+
+      function countSolutions(board, size, boxSize, limit) {
+        const maxLimit = limit || 2;
+        const grid = board.map(function (row) { return row.slice(); });
+        let solutions = 0;
+
+        function search() {
+          if (solutions >= maxLimit) return;
+          let bestR = -1;
+          let bestC = -1;
+          let bestCands = null;
+
+          for (let r = 0; r < size; r++) {
+            for (let c = 0; c < size; c++) {
+              if (grid[r][c] === 0) {
+                const cands = [];
+                for (let v = 1; v <= size; v++) {
+                  if (isValidPlacement(grid, r, c, v, size, boxSize)) cands.push(v);
+                }
+                if (cands.length === 0) return;
+                if (!bestCands || cands.length < bestCands.length) {
+                  bestCands = cands;
+                  bestR = r;
+                  bestC = c;
+                  if (cands.length === 1) break;
+                }
+              }
+            }
+            if (bestCands && bestCands.length === 1) break;
+          }
+
+          if (bestR === -1) {
+            solutions++;
+            return;
+          }
+
+          for (let i = 0; i < bestCands.length; i++) {
+            grid[bestR][bestC] = bestCands[i];
+            search();
+            grid[bestR][bestC] = 0;
+            if (solutions >= maxLimit) return;
+          }
+        }
+
+        search();
+        return solutions;
+      }
+
+      function generatePuzzle(size, boxSize, missingCount) {
+        const totalCells = size * size;
+        const allPositions = Array.from({ length: totalCells }, function (_, idx) { return idx; });
+
+        for (let attempt = 0; attempt < 40; attempt++) {
+          const solution = generateFullSolution(size, boxSize);
+          const puzzle = solution.map(function (row) { return row.slice(); });
+          const positions = shuffle(allPositions);
+          let removed = 0;
+
+          for (let i = 0; i < positions.length; i++) {
+            if (removed >= missingCount) break;
+            const pos = positions[i];
+            const r = Math.floor(pos / size);
+            const c = pos % size;
+            const backup = puzzle[r][c];
+            puzzle[r][c] = 0;
+
+            if (countSolutions(puzzle, size, boxSize, 2) !== 1) {
+              puzzle[r][c] = backup;
+            } else {
+              removed++;
+            }
+          }
+
+          if (removed === missingCount) {
+            return { puzzle: puzzle, solution: solution };
+          }
+        }
+
+        // Fallback if max removals couldn't hit exact count with uniqueness
+        const solution = generateFullSolution(size, boxSize);
+        const puzzle = solution.map(function (row) { return row.slice(); });
+        const positions = shuffle(allPositions);
+        let removed = 0;
+        for (let i = 0; i < positions.length && removed < missingCount; i++) {
+          const pos = positions[i];
+          const r = Math.floor(pos / size);
+          const c = pos % size;
+          const backup = puzzle[r][c];
+          puzzle[r][c] = 0;
+          if (countSolutions(puzzle, size, boxSize, 2) !== 1) {
+            puzzle[r][c] = backup;
+          } else {
+            removed++;
+          }
+        }
+        return { puzzle: puzzle, solution: solution };
+      }
+
+      // =========================================================
+      // 4. APPLICATION STATE & DOM REFERENCES
+      // =========================================================
+      const state = {
+        gridSize: 3,              // 3 | 5
+        missingCount: 3,
+        displayMode: 'both',      // 'both' | 'icons' | 'words'
+        liveCheck: true,
+        autoRotateRooms: true,
+        lastActiveKeyBySize: { 3: '', 5: '' },
+        manualRoomIdsBySize: {
+          3: [1, 2, 3],
+          5: [1, 2, 3, 4, 5]
+        },
+        activeRooms: [],
+        puzzle: [],               // stores actual HOUSE_ROOMS id (1..5) or 0
+        solution: [],             // stores actual HOUSE_ROOMS id (1..5)
+        board: [],                // stores actual HOUSE_ROOMS id (1..5) or 0
+        questionNumbers: new Map(), // maps "r,c" -> 1, 2, 3... from top to bottom
+        selectedCell: null,       // { r, c } while Room Picker Popup is open
+        pickerChoices: [],        // [{ letter: 'A'..'D', roomId, listened: false }]
+        speakingIndex: -1,
+        history: [],
+        won: false,
+        flashCells: new Map(),
+        lastPlacedKey: null
+      };
+
+      function getConfig() {
+        return SIZE_CONFIG[state.gridSize] || SIZE_CONFIG[3];
+      }
+
+      function isActiveRoomId(roomId) {
+        return state.activeRooms.some(function (r) { return r.id === roomId; });
+      }
+
+      const el = {
+        boardStage: document.getElementById('boardStage'),
+        boardFrame: document.getElementById('boardFrame'),
+        board: document.getElementById('sudokuBoard'),
+        statusPill: document.getElementById('statusPill'),
+        missingDecBtn: document.getElementById('missingDecBtn'),
+        missingIncBtn: document.getElementById('missingIncBtn'),
+        missingValue: document.getElementById('missingValue'),
+        roomsBtn: document.getElementById('roomsBtn'),
+        roomsBtnText: document.getElementById('roomsBtnText'),
+        newGameBtn: document.getElementById('newGameBtn'),
+        soundBtn: document.getElementById('soundBtn'),
+        soundOnIcon: document.getElementById('soundOnIcon'),
+        soundOffIcon: document.getElementById('soundOffIcon'),
+        fullscreenBtn: document.getElementById('fullscreenBtn'),
+        fsEnterIcon: document.getElementById('fsEnterIcon'),
+        fsExitIcon: document.getElementById('fsExitIcon'),
+        undoBtn: document.getElementById('undoBtn'),
+        checkBtn: document.getElementById('checkBtn'),
+        resultsBtn: document.getElementById('resultsBtn'),
+        liveCheckBtn: document.getElementById('liveCheckBtn'),
+        pickerModal: document.getElementById('pickerModal'),
+        pickerCard: document.getElementById('pickerCard'),
+        pickerModalTitle: document.getElementById('pickerModalTitle'),
+        pickerHint: document.getElementById('pickerHint'),
+        playAllTtsBtn: document.getElementById('playAllTtsBtn'),
+        pickerGrid: document.getElementById('pickerGrid'),
+        pickerEraseBtn: document.getElementById('pickerEraseBtn'),
+        closePickerBtn: document.getElementById('closePickerBtn'),
+        cancelPickerBtn: document.getElementById('cancelPickerBtn'),
+        roomsModal: document.getElementById('roomsModal'),
+        roomsModalTitle: document.getElementById('roomsModalTitle'),
+        roomsModalSubtitle: document.getElementById('roomsModalSubtitle'),
+        autoRotateBox: document.getElementById('autoRotateBox'),
+        autoRotateTitle: document.getElementById('autoRotateTitle'),
+        autoRotateDesc: document.getElementById('autoRotateDesc'),
+        closeRoomsBtn: document.getElementById('closeRoomsBtn'),
+        autoRotateCheck: document.getElementById('autoRotateCheck'),
+        roomsList: document.getElementById('roomsList'),
+        roomsStatus: document.getElementById('roomsStatus'),
+        applyRoomsBtn: document.getElementById('applyRoomsBtn'),
+        cancelRoomsBtn: document.getElementById('cancelRoomsBtn'),
+        winModal: document.getElementById('winModal'),
+        winBadge: document.getElementById('winBadge'),
+        playAgainBtn: document.getElementById('playAgainBtn'),
+        winResultsBtn: document.getElementById('winResultsBtn'),
+        viewBoardBtn: document.getElementById('viewBoardBtn'),
+        resultsModal: document.getElementById('resultsModal'),
+        resultsSummary: document.getElementById('resultsSummary'),
+        resultsList: document.getElementById('resultsList'),
+        closeResultsBtn: document.getElementById('closeResultsBtn'),
+        doneResultsBtn: document.getElementById('doneResultsBtn'),
+        confettiCanvas: document.getElementById('confettiCanvas')
+      };
+
+      let statusResetTimer = null;
+      let draftAutoRotate = true;
+      let draftRoomIds = new Set([1, 2, 3]);
+
+      // =========================================================
+      // 5. DYNAMIC PERFECT-SQUARE BOARD SIZING FOR SMARTBOARDS
+      // =========================================================
+      function fitBoardToStage() {
+        const rect = el.boardStage.getBoundingClientRect();
+        const pad = 20;
+        const size = Math.max(220, Math.min(Math.floor(rect.width - pad), Math.floor(rect.height - pad), 680));
+        el.boardFrame.style.width = size + 'px';
+        el.boardFrame.style.height = size + 'px';
+      }
+
+      window.addEventListener('resize', fitBoardToStage);
+      if (window.ResizeObserver) {
+        new ResizeObserver(fitBoardToStage).observe(el.boardStage);
+      }
+
+      // =========================================================
+      // 6. STATUS / REMAINING PILL & FEEDBACK
+      // =========================================================
+      function getRemainingCount() {
+        const size = state.gridSize;
+        let remaining = 0;
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            if (state.board[r][c] === 0) remaining++;
+          }
+        }
+        return remaining;
+      }
+
+      function showDefaultStatus() {
+        const left = getRemainingCount();
+        if (state.won) {
+          el.statusPill.textContent = 'House Complete!';
+          el.statusPill.className = 'status-pill type-success';
+        } else if (left === 0) {
+          el.statusPill.textContent = 'Remaining: 0 (Check!)';
+          el.statusPill.className = 'status-pill type-warning';
+        } else {
+          el.statusPill.textContent = 'Remaining: ' + left;
+          el.statusPill.className = 'status-pill';
+        }
+      }
+
+      function setStatus(message, type, autoReset) {
+        const shouldReset = autoReset !== false;
+        clearTimeout(statusResetTimer);
+        el.statusPill.textContent = message;
+        el.statusPill.className = (!type || type === 'info') ? 'status-pill' : 'status-pill type-' + type;
+
+        if (shouldReset) {
+          statusResetTimer = setTimeout(showDefaultStatus, 2400);
+        }
+      }
+
+      // =========================================================
+      // 7. CONFLICT DETECTION & WIN CHECK
+      // =========================================================
+      function getConflicts() {
+        const cfg = getConfig();
+        const size = cfg.size;
+        const conflicts = new Set();
+
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            const val = state.board[r][c];
+            if (val === 0) continue;
+
+            // Distractor room not belonging to this board's active rooms
+            if (!isActiveRoomId(val)) {
+              conflicts.add(r + ',' + c);
+            }
+
+            for (let cc = 0; cc < size; cc++) {
+              if (cc !== c && state.board[r][cc] === val) {
+                conflicts.add(r + ',' + c);
+                conflicts.add(r + ',' + cc);
+              }
+            }
+            for (let rr = 0; rr < size; rr++) {
+              if (rr !== r && state.board[rr][c] === val) {
+                conflicts.add(r + ',' + c);
+                conflicts.add(rr + ',' + c);
+              }
+            }
+          }
+        }
+        return conflicts;
+      }
+
+      function isBoardFull() {
+        const size = state.gridSize;
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            if (state.board[r][c] === 0) return false;
+          }
+        }
+        return true;
+      }
+
+      function checkWin() {
+        if (state.won) return;
+        if (isBoardFull() && getConflicts().size === 0) {
+          const cfg = getConfig();
+          state.won = true;
+          closePicker();
+          SoundFX.win();
+          launchConfetti();
+          el.winBadge.textContent =
+            'All ' + state.missingCount + ' missing room' + (state.missingCount > 1 ? 's' : '') +
+            ' solved on ' + cfg.label + '!';
+          el.winModal.classList.add('is-open');
+          setStatus('House Complete!', 'success', false);
+        }
+      }
+
+      // =========================================================
+      // 8. ROOM ROTATION, PICKER POPUP & GAME ACTIONS
+      // =========================================================
+      function pickActiveRooms() {
+        const size = state.gridSize;
+
+        if (size === 5) {
+          state.activeRooms = HOUSE_ROOMS.slice();
+          return;
+        }
+
+        if (state.autoRotateRooms) {
+          const prevKey = state.lastActiveKeyBySize[size] || '';
+          let chosen = null;
+          for (let attempt = 0; attempt < 20; attempt++) {
+            const pickedIds = shuffle(HOUSE_ROOMS.map(function (r) { return r.id; }))
+              .slice(0, size)
+              .sort(function (a, b) { return a - b; });
+            const key = pickedIds.join(',');
+            if (key !== prevKey) {
+              chosen = pickedIds;
+              state.lastActiveKeyBySize[size] = key;
+              break;
+            }
+          }
+          if (!chosen) {
+            chosen = HOUSE_ROOMS.slice(0, size).map(function (r) { return r.id; });
+          }
+          state.activeRooms = HOUSE_ROOMS.filter(function (room) {
+            return chosen.indexOf(room.id) !== -1;
+          });
+        } else {
+          const manualIds = state.manualRoomIdsBySize[size] || [];
+          state.activeRooms = HOUSE_ROOMS.filter(function (room) {
+            return manualIds.indexOf(room.id) !== -1;
+          });
+          if (state.activeRooms.length !== size) {
+            state.activeRooms = HOUSE_ROOMS.slice(0, size);
+          }
+        }
+      }
+
+      function setGridSize(newSize) {
+        if (!SIZE_CONFIG[newSize] || state.gridSize === newSize) return;
+        state.gridSize = newSize;
+        const cfg = getConfig();
+        if (state.missingCount < cfg.minMissing) state.missingCount = cfg.minMissing;
+        if (state.missingCount > cfg.maxMissing) state.missingCount = cfg.maxMissing;
+        startNewGame(false);
+        setStatus(cfg.label + ' board ready!', 'info', true);
+      }
+
+      function startNewGame(keepRooms) {
+        const cfg = getConfig();
+        if (!keepRooms || state.activeRooms.length !== cfg.size) {
+          pickActiveRooms();
+        }
+        const generated = generatePuzzle(cfg.size, cfg.box, state.missingCount);
+        // Map 1..size slot indices directly to actual HOUSE_ROOMS ids (1..5)
+        const mapGridToRoomIds = function (grid) {
+          return grid.map(function (row) {
+            return row.map(function (slotVal) {
+              return slotVal === 0 ? 0 : state.activeRooms[slotVal - 1].id;
+            });
+          });
+        };
+
+        state.puzzle = mapGridToRoomIds(generated.puzzle);
+        state.solution = mapGridToRoomIds(generated.solution);
+        state.board = state.puzzle.map(function (row) { return row.slice(); });
+
+        // Number every missing question box in order from top to bottom (left to right per row)
+        state.questionNumbers = new Map();
+        let qNum = 1;
+        for (let r = 0; r < cfg.size; r++) {
+          for (let c = 0; c < cfg.size; c++) {
+            if (state.puzzle[r][c] === 0) {
+              state.questionNumbers.set(r + ',' + c, qNum++);
+            }
+          }
+        }
+
+        state.selectedCell = null;
+        state.pickerChoices = [];
+        state.speakingIndex = -1;
+        state.history = [];
+        state.won = false;
+        state.flashCells.clear();
+        state.lastPlacedKey = null;
+
+        SpeechFX.cancel();
+        el.pickerModal.classList.remove('is-open');
+        el.winModal.classList.remove('is-open');
+        el.resultsModal.classList.remove('is-open');
+        stopConfetti();
+
+        updateHeaderUI();
+        renderBoard();
+        updateActionBarUI();
+        showDefaultStatus();
+        fitBoardToStage();
+      }
+
+      function buildPickerChoices(r, c) {
+        const correctId = state.solution[r][c];
+        const otherActiveIds = shuffle(
+          state.activeRooms
+            .map(function (room) { return room.id; })
+            .filter(function (id) { return id !== correctId; })
+        );
+        const inactiveIds = shuffle(
+          HOUSE_ROOMS
+            .map(function (room) { return room.id; })
+            .filter(function (id) {
+              return id !== correctId && otherActiveIds.indexOf(id) === -1;
+            })
+        );
+
+        // Pick 3 distractors (prioritizing active board rooms) + the correct room = 4 options (A-D)
+        const distractorIds = otherActiveIds.concat(inactiveIds).slice(0, 3);
+        const allIds = shuffle([correctId].concat(distractorIds));
+
+        return OPTION_LETTERS.map(function (letter, idx) {
+          return {
+            letter: letter,
+            roomId: allIds[idx],
+            listened: false
+          };
+        });
+      }
+
+      function openPicker(r, c) {
+        if (state.won || state.puzzle[r][c] !== 0) return;
+        SpeechFX.cancel();
+        state.selectedCell = { r: r, c: c };
+        state.pickerChoices = buildPickerChoices(r, c);
+        state.speakingIndex = -1;
+        const qNum = state.questionNumbers.get(r + ',' + c);
+        el.pickerModalTitle.textContent = qNum
+          ? 'Question #' + qNum + ' — Listen & Choose!'
+          : 'Listen & Choose!';
+        renderBoard();
+        renderPickerOptions();
+        el.pickerModal.classList.add('is-open');
+      }
+
+      function closePicker() {
+        SpeechFX.cancel();
+        state.speakingIndex = -1;
+        if (!el.pickerModal.classList.contains('is-open') && !state.selectedCell) return;
+        state.selectedCell = null;
+        state.pickerChoices = [];
+        el.pickerModal.classList.remove('is-open');
+        renderBoard();
+      }
+
+      function playChoiceTts(choiceIdx) {
+        const choice = state.pickerChoices[choiceIdx];
+        if (!choice) return;
+        const room = getRoomById(choice.roomId);
+        if (!room) return;
+
+        SpeechFX.speak(
+          choice.letter + '. ' + room.name,
+          function () {
+            if (state.pickerChoices[choiceIdx]) {
+              state.pickerChoices[choiceIdx].listened = true;
+            }
+            state.speakingIndex = choiceIdx;
+            renderPickerOptions();
+          },
+          function () {
+            state.speakingIndex = -1;
+            renderPickerOptions();
+          }
+        );
+      }
+
+      function playAllChoicesTts() {
+        if (!state.pickerChoices.length) return;
+        const seq = state.pickerChoices.map(function (choice) {
+          const room = getRoomById(choice.roomId);
+          return { text: choice.letter + '. ' + (room ? room.name : '') };
+        });
+
+        SpeechFX.speakSequence(
+          seq,
+          function (idx) {
+            if (state.pickerChoices[idx]) {
+              state.pickerChoices[idx].listened = true;
+            }
+            state.speakingIndex = idx;
+            renderPickerOptions();
+          },
+          function () {
+            state.speakingIndex = -1;
+            renderPickerOptions();
+          },
+          function () {
+            state.speakingIndex = -1;
+            renderPickerOptions();
+          }
+        );
+      }
+
+      function renderPickerOptions() {
+        if (!state.selectedCell) return;
+        const r = state.selectedCell.r;
+        const c = state.selectedCell.c;
+        const currentVal = state.board[r][c];
+
+        if (state.speakingIndex !== -1) {
+          const sp = state.pickerChoices[state.speakingIndex];
+          el.pickerHint.textContent = 'Listening to ' + (sp ? sp.letter : '') + '... (Choose anytime!)';
+        } else {
+          el.pickerHint.textContent = 'Tap a letter to listen, or choose your answer anytime!';
+        }
+
+        const frag = document.createDocumentFragment();
+
+        state.pickerChoices.forEach(function (choice, idx) {
+          const isSpeaking = state.speakingIndex === idx;
+          const card = document.createElement('div');
+          card.className =
+            'abcd-card' +
+            (isSpeaking ? ' is-speaking' : '') +
+            (choice.listened ? ' is-listened' : '');
+
+          const listenBtn = document.createElement('button');
+          listenBtn.type = 'button';
+          listenBtn.className = 'abcd-listen-btn';
+          listenBtn.setAttribute('aria-label', 'Listen to option ' + choice.letter);
+          listenBtn.innerHTML =
+            '<span class="abcd-letter">' + choice.letter + '</span>' +
+            '<span class="abcd-speaker" aria-hidden="true">' +
+              '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">' +
+                '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>' +
+                '<path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>' +
+                '<path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>' +
+              '</svg>' +
+            '</span>';
+
+          listenBtn.addEventListener('click', function () {
+            playChoiceTts(idx);
+          });
+
+          const chooseBtn = document.createElement('button');
+          chooseBtn.type = 'button';
+          chooseBtn.className = 'btn abcd-choose-btn btn-emerald';
+          chooseBtn.textContent = 'Choose ' + choice.letter;
+
+          chooseBtn.addEventListener('click', function () {
+            placeRoom(r, c, choice.roomId, true);
+            closePicker();
+          });
+
+          card.appendChild(listenBtn);
+          card.appendChild(chooseBtn);
+          frag.appendChild(card);
+        });
+
+        el.pickerGrid.innerHTML = '';
+        el.pickerGrid.appendChild(frag);
+
+        // Show chunky Erase button only when editing a student-filled cell
+        el.pickerEraseBtn.style.display = currentVal !== 0 ? 'inline-flex' : 'none';
+      }
+
+      function placeRoom(r, c, roomId, recordHistory) {
+        if (state.won || state.puzzle[r][c] !== 0) return;
+        const prevVal = state.board[r][c];
+        if (prevVal === roomId) return;
+
+        if (recordHistory) {
+          state.history.push({ r: r, c: c, prevVal: prevVal, newVal: roomId });
+        }
+        state.board[r][c] = roomId;
+        state.lastPlacedKey = r + ',' + c;
+        state.flashCells.delete(state.lastPlacedKey);
+
+        if (roomId === 0) {
+          SoundFX.erase();
+        } else {
+          SoundFX.pop();
+        }
+
+        renderBoard();
+        updateActionBarUI();
+        showDefaultStatus();
+        state.lastPlacedKey = null;
+        checkWin();
+      }
+
+      function handleUndo() {
+        if (state.history.length === 0 || state.won) return;
+        closePicker();
+        const last = state.history.pop();
+        state.board[last.r][last.c] = last.prevVal;
+        SoundFX.erase();
+        renderBoard();
+        updateActionBarUI();
+        showDefaultStatus();
+      }
+
+      function handleCheck() {
+        if (state.won) return;
+        closePicker();
+        const size = state.gridSize;
+        const conflicts = getConflicts();
+        state.flashCells.clear();
+
+        let wrongCount = 0;
+        let studentCount = 0;
+
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            const val = state.board[r][c];
+            if (val !== 0 && state.puzzle[r][c] === 0) {
+              studentCount++;
+              const key = r + ',' + c;
+              if (conflicts.has(key) || val !== state.solution[r][c]) {
+                state.flashCells.set(key, 'conflict');
+                wrongCount++;
+              } else {
+                state.flashCells.set(key, 'correct');
+              }
+            }
+          }
+        }
+
+        if (isBoardFull() && conflicts.size === 0) {
+          checkWin();
+          return;
+        }
+
+        renderBoard();
+
+        if (studentCount === 0) {
+          setStatus('Tap a ? box to play!', 'info', true);
+        } else if (wrongCount > 0) {
+          SoundFX.buzz();
+          setStatus('Try again on red box' + (wrongCount > 1 ? 'es' : '') + '!', 'error', true);
+        } else {
+          SoundFX.chime();
+          setStatus('Super! Looking great!', 'success', true);
+        }
+
+        setTimeout(function () {
+          state.flashCells.clear();
+          renderBoard();
+        }, 1700);
+      }
+
+      // =========================================================
+      // 9. RENDERING: BOARD, HEADER & ACTION BAR
+      // =========================================================
+      function buildRoomHTML(roomId) {
+        const room = getRoomById(roomId);
+        if (!room) return '';
+        if (state.displayMode === 'icons') {
+          return '<div class="cell-svg">' + room.svg + '</div>';
+        }
+        if (state.displayMode === 'words') {
+          return '<div class="cell-label" style="color:#1e293b">' + room.name + '</div>';
+        }
+        return (
+          '<div class="cell-svg">' + room.svg + '</div>' +
+          '<div class="cell-label" style="color:#1e293b">' + room.name + '</div>'
+        );
+      }
+
+      function renderBoard() {
+        const cfg = getConfig();
+        const size = cfg.size;
+        const conflicts = state.liveCheck ? getConflicts() : new Set();
+
+        el.board.className = 'sudoku-grid size-' + size + ' mode-' + state.displayMode;
+        el.board.setAttribute('aria-label', size + ' by ' + size + ' House Sudoku Board');
+
+        const sel = state.selectedCell;
+        const frag = document.createDocumentFragment();
+
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            const val = state.board[r][c];
+            const isGiven = state.puzzle[r][c] !== 0;
+            const key = r + ',' + c;
+            const qNum = !isGiven ? state.questionNumbers.get(key) : null;
+            const room = val ? getRoomById(val) : null;
+
+            const cell = document.createElement('div');
+            cell.className = 'sudoku-cell';
+            cell.setAttribute('role', isGiven ? 'gridcell' : 'button');
+            cell.setAttribute(
+              'aria-label',
+              isGiven
+                ? 'Row ' + (r + 1) + ' Column ' + (c + 1) + ' locked clue ' + room.name
+                : 'Question number ' + qNum + ', Row ' + (r + 1) + ' Column ' + (c + 1) + ' ' +
+                  (room ? room.name + ', tap to change' : 'question box, tap to choose a room')
+            );
+
+            if (c === size - 1) cell.classList.add('last-col');
+            if (r === size - 1) cell.classList.add('last-row');
+
+            if (isGiven) {
+              cell.classList.add('cell-given');
+            } else if (val === 0) {
+              cell.classList.add('cell-empty');
+            } else {
+              cell.classList.add('cell-student');
+            }
+
+            if (sel && (r === sel.r || c === sel.c)) {
+              cell.classList.add('cell-peer');
+            }
+
+            if (sel && sel.r === r && sel.c === c) {
+              cell.classList.add('cell-selected');
+            }
+
+            const flash = state.flashCells.get(key);
+            if (flash === 'conflict' || conflicts.has(key)) {
+              cell.classList.add('cell-conflict');
+              if (flash === 'conflict') cell.classList.add('anim-shake');
+            } else if (flash === 'correct') {
+              cell.classList.add('cell-correct');
+            }
+
+            if (val !== 0) {
+              const inner = document.createElement('div');
+              inner.className = 'cell-inner' + (state.lastPlacedKey === key ? ' anim-sticker' : '');
+              inner.innerHTML = buildRoomHTML(val);
+              cell.appendChild(inner);
+            } else {
+              const qBadge = document.createElement('div');
+              qBadge.className = 'qmark-badge';
+              qBadge.textContent = '?';
+              cell.appendChild(qBadge);
+            }
+
+            if (isGiven) {
+              const lock = document.createElement('span');
+              lock.className = 'badge-lock';
+              lock.innerHTML =
+                '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">' +
+                '<path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 5a3 3 0 1 1 6 0v3H9V7z"/>' +
+                '</svg>';
+              cell.appendChild(lock);
+            } else {
+              if (qNum != null) {
+                const qNumBadge = document.createElement('span');
+                qNumBadge.className = 'badge-qnum';
+                qNumBadge.textContent = '#' + qNum;
+                cell.appendChild(qNumBadge);
+              }
+              if (val !== 0) {
+                const star = document.createElement('span');
+                star.className = 'badge-star';
+                star.innerHTML =
+                  '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">' +
+                  '<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>' +
+                  '</svg>';
+                cell.appendChild(star);
+              }
+            }
+
+            if (!isGiven) {
+              (function (rowIdx, colIdx) {
+                cell.addEventListener('click', function () {
+                  openPicker(rowIdx, colIdx);
+                });
+              })(r, c);
+            }
+
+            frag.appendChild(cell);
+          }
+        }
+
+        el.board.innerHTML = '';
+        el.board.appendChild(frag);
+      }
+
+      function updateHeaderUI() {
+        const cfg = getConfig();
+        el.missingValue.textContent = String(state.missingCount);
+        el.missingDecBtn.disabled = state.missingCount <= cfg.minMissing;
+        el.missingIncBtn.disabled = state.missingCount >= cfg.maxMissing;
+
+        if (cfg.size === 5) {
+          el.roomsBtnText.textContent = 'Rooms (5/5)';
+        } else {
+          el.roomsBtnText.textContent = state.autoRotateRooms
+            ? 'Rooms (' + cfg.size + '/5)'
+            : 'Rooms (Custom)';
+        }
+
+        document.querySelectorAll('.size-btn').forEach(function (btn) {
+          btn.classList.toggle('active', parseInt(btn.dataset.size, 10) === state.gridSize);
+        });
+
+        document.querySelectorAll('.seg-btn[data-mode]').forEach(function (btn) {
+          btn.classList.toggle('active', btn.dataset.mode === state.displayMode);
+        });
+      }
+
+      function updateActionBarUI() {
+        el.undoBtn.disabled = state.history.length === 0;
+        el.liveCheckBtn.classList.toggle('is-on', state.liveCheck);
+        el.liveCheckBtn.setAttribute('aria-checked', String(state.liveCheck));
+      }
+
+      // =========================================================
+      // 10. TEACHER ROOM SELECTOR MODAL
+      // =========================================================
+      function openRoomsModal() {
+        const size = state.gridSize;
+
+        if (size === 5) {
+          el.roomsModalTitle.textContent = 'All 5 Rooms Active';
+          el.roomsModalSubtitle.textContent = 'In 5×5 mode, all 5 house rooms are used in every puzzle!';
+          el.autoRotateBox.style.display = 'none';
+          draftAutoRotate = false;
+          draftRoomIds = new Set(HOUSE_ROOMS.map(function (r) { return r.id; }));
+          el.applyRoomsBtn.textContent = 'Got It!';
+        } else {
+          el.roomsModalTitle.textContent = 'Choose ' + size + ' Rooms';
+          el.roomsModalSubtitle.textContent = 'Pick ' + size + ' of the 5 rooms, or auto-rotate each game.';
+          el.autoRotateBox.style.display = 'flex';
+          el.autoRotateTitle.textContent = 'Auto-Rotate ' + size + ' of 5 Rooms';
+          el.autoRotateDesc.textContent = 'Rotates rooms automatically on New Game';
+          draftAutoRotate = state.autoRotateRooms;
+          draftRoomIds = new Set(
+            state.autoRotateRooms
+              ? state.activeRooms.map(function (r) { return r.id; })
+              : state.manualRoomIdsBySize[size]
+          );
+          el.autoRotateCheck.checked = draftAutoRotate;
+          el.applyRoomsBtn.textContent = 'Apply & Play!';
+        }
+
+        renderRoomsModalList();
+        el.roomsModal.classList.add('is-open');
+      }
+
+      function closeRoomsModal() {
+        el.roomsModal.classList.remove('is-open');
+      }
+
+      // =========================================================
+      // 10B. LARGE NUMBERED RESULTS SCREEN MODAL
+      // =========================================================
+      function openResultsModal() {
+        SpeechFX.cancel();
+        renderResultsList();
+        el.resultsModal.classList.add('is-open');
+      }
+
+      function closeResultsModal() {
+        SpeechFX.cancel();
+        el.resultsModal.classList.remove('is-open');
+      }
+
+      function renderResultsList() {
+        const entries = Array.from(state.questionNumbers.entries()).sort(function (a, b) {
+          return a[1] - b[1];
+        });
+
+        let correctCount = 0;
+        let answeredCount = 0;
+        const frag = document.createDocumentFragment();
+
+        entries.forEach(function (entry) {
+          const parts = entry[0].split(',');
+          const r = parseInt(parts[0], 10);
+          const c = parseInt(parts[1], 10);
+          const qNum = entry[1];
+
+          const correctId = state.solution[r][c];
+          const correctRoom = getRoomById(correctId);
+          const studentId = state.board[r][c];
+          const studentRoom = studentId ? getRoomById(studentId) : null;
+
+          const isAnswered = studentId !== 0;
+          const isCorrect = isAnswered && studentId === correctId;
+          if (isAnswered) answeredCount++;
+          if (isCorrect) correctCount++;
+
+          const row = document.createElement('div');
+          row.className = 'result-row' + (isCorrect ? ' is-correct' : (isAnswered ? ' is-wrong' : ''));
+
+          const numBadge = document.createElement('div');
+          numBadge.className = 'result-num';
+          numBadge.textContent = '#' + qNum;
+
+          const iconWrap = document.createElement('div');
+          iconWrap.className = 'result-icon';
+          iconWrap.innerHTML = correctRoom ? correctRoom.svg : '';
+
+          const body = document.createElement('div');
+          body.className = 'result-body';
+
+          const answerText = document.createElement('div');
+          answerText.className = 'result-answer';
+          answerText.textContent = correctRoom ? correctRoom.name : '';
+
+          const metaText = document.createElement('div');
+          if (isCorrect) {
+            metaText.className = 'result-meta meta-correct';
+            metaText.textContent = '✓ Correct!';
+          } else if (isAnswered) {
+            metaText.className = 'result-meta meta-wrong';
+            metaText.textContent = '✗ Selected: ' + (studentRoom ? studentRoom.name : '');
+          } else {
+            metaText.className = 'result-meta';
+            metaText.textContent = 'Not answered yet';
+          }
+
+          body.appendChild(answerText);
+          body.appendChild(metaText);
+
+          const speakBtn = document.createElement('button');
+          speakBtn.type = 'button';
+          speakBtn.className = 'btn btn-sky result-speak-btn';
+          speakBtn.title = 'Read #' + qNum + ' aloud';
+          speakBtn.setAttribute('aria-label', 'Read question ' + qNum + ' answer aloud');
+          speakBtn.innerHTML =
+            '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">' +
+              '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>' +
+              '<path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>' +
+              '<path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>' +
+            '</svg>';
+          speakBtn.addEventListener('click', function () {
+            if (correctRoom) {
+              SpeechFX.speak('Number ' + qNum + '. ' + correctRoom.name);
+            }
+          });
+
+          row.appendChild(numBadge);
+          row.appendChild(iconWrap);
+          row.appendChild(body);
+          row.appendChild(speakBtn);
+          frag.appendChild(row);
+        });
+
+        el.resultsSummary.textContent =
+          'Score: ' + correctCount + ' / ' + entries.length + ' Correct' +
+          (answeredCount < entries.length ? ' (' + answeredCount + ' answered)' : '');
+        el.resultsList.innerHTML = '';
+        el.resultsList.appendChild(frag);
+      }
+
+      function renderRoomsModalList() {
+        const size = state.gridSize;
+        const isFive = size === 5;
+        el.roomsList.innerHTML = '';
+
+        HOUSE_ROOMS.forEach(function (room) {
+          const checked = isFive || draftRoomIds.has(room.id);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'room-option' + (!isFive && draftAutoRotate ? ' dimmed' : '');
+          btn.style.backgroundColor = checked ? room.bg : '#f8fafc';
+          btn.style.borderColor = checked ? room.border : '#cbd5e1';
+          btn.style.borderBottomColor = checked ? room.borderDark : '#94a3b8';
+          if (isFive) btn.style.cursor = 'default';
+
+          btn.innerHTML =
+            '<div class="room-option-svg">' + room.svg + '</div>' +
+            '<div class="room-option-name" style="color:' + (checked ? room.text : '#64748b') + '">' + room.name + '</div>' +
+            '<div class="room-check' + (checked ? ' checked' : '') + '">&#10003;</div>';
+
+          if (!isFive) {
+            btn.addEventListener('click', function () {
+              if (draftAutoRotate) {
+                draftAutoRotate = false;
+                el.autoRotateCheck.checked = false;
+              }
+              if (draftRoomIds.has(room.id)) {
+                draftRoomIds.delete(room.id);
+              } else if (draftRoomIds.size < size) {
+                draftRoomIds.add(room.id);
+              }
+              renderRoomsModalList();
+            });
+          }
+
+          el.roomsList.appendChild(btn);
+        });
+
+        if (isFive) {
+          el.roomsStatus.textContent = 'All 5 / 5 rooms are active in 5×5 mode!';
+          el.roomsStatus.style.color = '#15803d';
+          el.applyRoomsBtn.disabled = false;
+        } else if (draftAutoRotate) {
+          el.roomsStatus.textContent = 'Auto-Rotate ON — ' + size + ' rooms rotate automatically each game.';
+          el.roomsStatus.style.color = '#4f46e5';
+          el.applyRoomsBtn.disabled = false;
+        } else if (draftRoomIds.size === size) {
+          el.roomsStatus.textContent = 'Selected: ' + size + ' / ' + size + ' rooms — ready to play!';
+          el.roomsStatus.style.color = '#15803d';
+          el.applyRoomsBtn.disabled = false;
+        } else {
+          el.roomsStatus.textContent = 'Selected: ' + draftRoomIds.size + ' / ' + size + ' rooms — please pick ' + size + '.';
+          el.roomsStatus.style.color = '#dc2626';
+          el.applyRoomsBtn.disabled = true;
+        }
+      }
+
+      // =========================================================
+      // 11. FIXED-POSITION CONFETTI CELEBRATION
+      // =========================================================
+      const cCtx = el.confettiCanvas.getContext('2d');
+      let confettiParticles = [];
+      let confettiFrame = null;
+
+      function resizeConfetti() {
+        el.confettiCanvas.width = window.innerWidth;
+        el.confettiCanvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resizeConfetti);
+
+      function launchConfetti() {
+        resizeConfetti();
+        el.confettiCanvas.classList.add('is-active');
+        const colors = ['#f97316', '#facc15', '#22c55e', '#38bdf8', '#a855f7', '#fb7185', '#6366f1'];
+        confettiParticles = Array.from({ length: 140 }, function () {
+          return {
+            x: Math.random() * el.confettiCanvas.width,
+            y: Math.random() * -el.confettiCanvas.height * 0.55,
+            w: 9 + Math.random() * 8,
+            h: 7 + Math.random() * 6,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            vx: (Math.random() - 0.5) * 4.5,
+            vy: 2.6 + Math.random() * 4.2,
+            rot: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 0.18
+          };
+        });
+
+        function tick() {
+          cCtx.clearRect(0, 0, el.confettiCanvas.width, el.confettiCanvas.height);
+          let alive = false;
+          for (let i = 0; i < confettiParticles.length; i++) {
+            const p = confettiParticles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.rot += p.vRot;
+            if (p.y < el.confettiCanvas.height + 24) alive = true;
+            cCtx.save();
+            cCtx.translate(p.x, p.y);
+            cCtx.rotate(p.rot);
+            cCtx.fillStyle = p.color;
+            cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            cCtx.restore();
+          }
+          if (alive) {
+            confettiFrame = requestAnimationFrame(tick);
+          } else {
+            stopConfetti();
+          }
+        }
+
+        if (confettiFrame) cancelAnimationFrame(confettiFrame);
+        tick();
+      }
+
+      function stopConfetti() {
+        if (confettiFrame) {
+          cancelAnimationFrame(confettiFrame);
+          confettiFrame = null;
+        }
+        cCtx.clearRect(0, 0, el.confettiCanvas.width, el.confettiCanvas.height);
+        el.confettiCanvas.classList.remove('is-active');
+      }
+
+      // =========================================================
+      // 12. EVENT LISTENERS & KEYBOARD SHORTCUTS
+      // =========================================================
+      document.querySelectorAll('.size-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setGridSize(parseInt(btn.dataset.size, 10));
+        });
+      });
+
+      el.missingDecBtn.addEventListener('click', function () {
+        const cfg = getConfig();
+        if (state.missingCount > cfg.minMissing) {
+          state.missingCount--;
+          startNewGame(true);
+          setStatus('Missing tiles: ' + state.missingCount, 'info', true);
+        }
+      });
+
+      el.missingIncBtn.addEventListener('click', function () {
+        const cfg = getConfig();
+        if (state.missingCount < cfg.maxMissing) {
+          state.missingCount++;
+          startNewGame(true);
+          setStatus('Missing tiles: ' + state.missingCount, 'info', true);
+        }
+      });
+
+      document.querySelectorAll('.seg-btn[data-mode]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.displayMode = btn.dataset.mode;
+          updateHeaderUI();
+          renderBoard();
+          if (el.pickerModal.classList.contains('is-open')) {
+            renderPickerOptions();
+          }
+        });
+      });
+
+      el.newGameBtn.addEventListener('click', function () {
+        startNewGame(false);
+      });
+
+      el.soundBtn.addEventListener('click', function () {
+        const isOn = SoundFX.toggle();
+        el.soundOnIcon.style.display = isOn ? 'block' : 'none';
+        el.soundOffIcon.style.display = isOn ? 'none' : 'block';
+      });
+
+      el.fullscreenBtn.addEventListener('click', function () {
+        try {
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(function () {
+              setStatus('Fullscreen blocked in preview', 'warning', true);
+            });
+          } else {
+            document.exitFullscreen().catch(function () {});
+          }
+        } catch (err) {
+          setStatus('Fullscreen unavailable', 'warning', true);
+        }
+      });
+
+      document.addEventListener('fullscreenchange', function () {
+        const isFs = Boolean(document.fullscreenElement);
+        el.fsEnterIcon.style.display = isFs ? 'none' : 'block';
+        el.fsExitIcon.style.display = isFs ? 'block' : 'none';
+        setTimeout(fitBoardToStage, 60);
+      });
+
+      // Bottom action bar listeners (No Hint button)
+      el.undoBtn.addEventListener('click', handleUndo);
+      el.checkBtn.addEventListener('click', handleCheck);
+      el.resultsBtn.addEventListener('click', function () {
+        closePicker();
+        openResultsModal();
+      });
+
+      el.liveCheckBtn.addEventListener('click', function () {
+        state.liveCheck = !state.liveCheck;
+        updateActionBarUI();
+        renderBoard();
+        setStatus(state.liveCheck ? 'Live Check: ON' : 'Live Check: OFF', 'info', true);
+      });
+
+      // Room Picker Popup listeners
+      el.closePickerBtn.addEventListener('click', closePicker);
+      el.cancelPickerBtn.addEventListener('click', closePicker);
+      el.playAllTtsBtn.addEventListener('click', playAllChoicesTts);
+      el.pickerModal.addEventListener('click', function (e) {
+        if (e.target === el.pickerModal) closePicker();
+      });
+      el.pickerEraseBtn.addEventListener('click', function () {
+        if (state.selectedCell) {
+          placeRoom(state.selectedCell.r, state.selectedCell.c, 0, true);
+          closePicker();
+        }
+      });
+
+      // Teacher Rooms modal listeners
+      el.roomsBtn.addEventListener('click', function () {
+        closePicker();
+        openRoomsModal();
+      });
+      el.closeRoomsBtn.addEventListener('click', closeRoomsModal);
+      el.cancelRoomsBtn.addEventListener('click', closeRoomsModal);
+      el.roomsModal.addEventListener('click', function (e) {
+        if (e.target === el.roomsModal) closeRoomsModal();
+      });
+      el.autoRotateCheck.addEventListener('change', function () {
+        draftAutoRotate = el.autoRotateCheck.checked;
+        renderRoomsModalList();
+      });
+      el.applyRoomsBtn.addEventListener('click', function () {
+        const size = state.gridSize;
+        if (size === 5) {
+          closeRoomsModal();
+          return;
+        }
+        state.autoRotateRooms = draftAutoRotate;
+        if (!state.autoRotateRooms && draftRoomIds.size === size) {
+          state.manualRoomIdsBySize[size] = Array.from(draftRoomIds);
+        }
+        closeRoomsModal();
+        startNewGame(false);
+      });
+
+      // Win modal listeners
+      el.playAgainBtn.addEventListener('click', function () {
+        startNewGame(false);
+      });
+      el.winResultsBtn.addEventListener('click', function () {
+        el.winModal.classList.remove('is-open');
+        openResultsModal();
+      });
+      el.viewBoardBtn.addEventListener('click', function () {
+        el.winModal.classList.remove('is-open');
+      });
+
+      // Results modal listeners
+      el.closeResultsBtn.addEventListener('click', closeResultsModal);
+      el.doneResultsBtn.addEventListener('click', closeResultsModal);
+      el.resultsModal.addEventListener('click', function (e) {
+        if (e.target === el.resultsModal) closeResultsModal();
+      });
+
+      // Keyboard shortcuts
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          if (el.resultsModal.classList.contains('is-open')) {
+            closeResultsModal();
+            return;
+          }
+          if (el.pickerModal.classList.contains('is-open')) {
+            closePicker();
+            return;
+          }
+          if (el.roomsModal.classList.contains('is-open')) {
+            closeRoomsModal();
+            return;
+          }
+        }
+
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          handleUndo();
+          return;
+        }
+
+        if (el.pickerModal.classList.contains('is-open') && state.selectedCell) {
+          const keyUpper = e.key.toUpperCase();
+          const letterIdx = OPTION_LETTERS.indexOf(keyUpper);
+          if (letterIdx !== -1) {
+            playChoiceTts(letterIdx);
+          } else if (e.key === 'Backspace' || e.key === 'Delete') {
+            e.preventDefault();
+            placeRoom(state.selectedCell.r, state.selectedCell.c, 0, true);
+            closePicker();
+          }
+        }
+      });
+
+      // Initialize immediately on load
+      startNewGame(false);
+    })();
+  </script>
+</body>
+</html>
